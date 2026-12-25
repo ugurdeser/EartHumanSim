@@ -155,14 +155,15 @@ export class Game {
     if (this.clock.paused) return;
     const step = this.stepSize;
     this.accumulator += realDt * SIM.REAL_TO_SIM * this.clock.timeScale;
+    const deadline = performance.now() + SIM.FRAME_BUDGET_MS;
     let steps = 0;
-    while (this.accumulator >= step && steps < SIM.MAX_STEPS_PER_FRAME) {
+    while (this.accumulator >= step && steps < SIM.MAX_STEPS_PER_FRAME && performance.now() < deadline) {
       this.clock.advance(step);
       this.world.update(step);
       this.accumulator -= step;
       steps++;
     }
-    if (steps === SIM.MAX_STEPS_PER_FRAME) this.accumulator = 0; // yetişemiyorsak birikmeyi at
+    if (this.accumulator >= step) this.accumulator = 0; // yetişemiyorsak birikmeyi at
   }
 
   #followSelection() {

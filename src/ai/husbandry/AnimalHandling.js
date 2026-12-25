@@ -27,11 +27,12 @@ export class AnimalHandling {
 
   /** Ürünü en az `minAmount` adet hazır olan en yakın hayvan: { animal, distance } ya da null. */
   static findReady(person, world, item, radius, minAmount = 1) {
-    return world.nearestAnimal(person.position, radius, (a) => {
-      if (!a.canBeHandledBy(person) || !a.products.for(item)) return false;
+    const ready = world.animals.filter((a) => {
+      if (!a.alive || !a.canBeHandledBy(person) || !a.products.for(item)) return false;
       a.catchUp(world); // uyuyan hayvanın ürünü de güncel olsun
       return a.products.for(item).available(a, world) >= minAmount;
     });
+    return world.nearestAnimal(person.position, radius, () => true, ready);
   }
 
   static successChance(person, animal) {

@@ -23,7 +23,7 @@ export class PlantSystem {
     this.budget = Math.min(active.size, this.budget + (active.size * dt) / PLANTS.TICK);
     const chunks = world.chunks;
     while (this.budget >= 1) {
-      if (this.queue.length === 0) this.queue = [...active];
+      if (this.queue.length === 0) this.queue = world.activeRegion.orderedKeys();
       const key = this.queue.pop();
       if (!active.has(key)) continue;
       this.budget--;

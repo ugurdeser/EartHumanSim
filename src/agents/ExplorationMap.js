@@ -9,6 +9,7 @@ export class ExplorationMap {
     this.rows = Math.ceil(worldHeight / cellSize);
     this.cells = new Set(); // seyrek: yalnızca görülen hücreler
     this.lastCell = -1;
+    this.exhausted = { cell: -1, ring: 0 }; // bu hücrenin çevresinde, bu halkaya kadar yeni yer kalmadı
   }
 
   get exploredFraction() {
@@ -51,16 +52,22 @@ export class ExplorationMap {
     return this.#inBounds(gy) && this.cells.has(this.#index(gx, gy));
   }
 
-  /** En yakın halkadan rastgele bir keşfedilmemiş (ve gidilebilir) hücrenin merkezini döndürür. */
+  /**
+   * En yakın halkadan rastgele bir keşfedilmemiş (ve gidilebilir) hücrenin merkezini döndürür.
+   * Görülen yer unutulmaz ve arazi değişmez: boş çıkan arama, kişi başka hücreye geçene kadar yinelenmez.
+   */
   findUnexplored(position, rng, maxRing, isOpen = () => true) {
     const cx = this.#gridX(position.x);
     const cy = Math.floor(position.y / this.cellSize);
+    const cell = this.#index(cx, cy);
+    if (this.exhausted.cell === cell && maxRing <= this.exhausted.ring) return null;
     for (let ring = 1; ring <= maxRing; ring++) {
       const candidates = [];
       for (let gy = cy - ring; gy <= cy + ring; gy++) {
-        for (let gx = cx - ring; gx <= cx + ring; gx++) {
-          if (Math.max(Math.abs(gx - cx), Math.abs(gy - cy)) !== ring) continue;
-          if (!this.#inBounds(gy) || this.cells.has(this.#index(gx, gy))) continue;
+        if (!this.#inBounds(gy)) continue;
+        const stride = Math.abs(gy - cy) === ring ? 1 : 2 * ring; // ara satırlarda yalnızca iki uç halkadadır
+        for (let gx = cx - ring; gx <= cx + ring; gx += stride) {
+          if (this.cells.has(this.#index(gx, gy))) continue;
           if (isOpen((gx + 0.5) * this.cellSize, (gy + 0.5) * this.cellSize)) candidates.push([gx, gy]);
         }
       }
@@ -69,6 +76,7 @@ export class ExplorationMap {
         return new Vector2(wrapX((gx + 0.5) * this.cellSize), (gy + 0.5) * this.cellSize);
       }
     }
+    this.exhausted = { cell, ring: maxRing };
     return null;
   }
 }

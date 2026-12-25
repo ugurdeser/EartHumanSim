@@ -18,6 +18,7 @@ import { Terrain } from './Terrain.js';
 
 const MAX_POND_RADIUS = 131; // en büyük gölet, en uzun kıyısıyla
 const MAX_PLANT_RADIUS = PLANTS.TREE.RADIUS[1];
+const ROUNDING = 1 + 1e-9; // kareli uzaklık ön elemesi, yuvarlama yüzünden sınırdaki adayı kaçırmasın
 
 /** Fiziksel dünya: arazi, su, madenler, yuvalar, yollar ve tüm canlılar. */
 export class World {
@@ -270,15 +271,18 @@ export class World {
     return this.people.find((p) => p.id === id) ?? this.deceased.find((p) => p.id === id) ?? null;
   }
 
+  /** `predicate` yalnızca şimdiye kadarki en yakından daha yakın adaylara sorulur (yan etkisi olmamalı). */
   nearestAnimal(position, maxRadius, predicate, candidates = this.animals) {
     let best = null;
     let bestDistance = maxRadius;
+    let reachSq = maxRadius * maxRadius * ROUNDING;
     for (const animal of candidates) {
-      if (!animal.alive || !predicate(animal)) continue;
+      if (!animal.alive || animal.position.distanceSqTo(position) > reachSq) continue; // ucuz ön eleme
       const distance = animal.position.distanceTo(position);
-      if (distance < bestDistance) {
+      if (distance < bestDistance && predicate(animal)) {
         best = animal;
         bestDistance = distance;
+        reachSq = distance * distance * ROUNDING;
       }
     }
     return best ? { animal: best, distance: bestDistance } : null;

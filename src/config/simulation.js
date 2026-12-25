@@ -35,6 +35,7 @@ export const SIM = Object.freeze({
   SMOOTH_FRAMES: 120, // yavaş hızlarda adım, saniyenin bu kadarda biri kadar oyun süresine iner (akıcı hareket)
   STEPS_PER_SECOND: 4500, // hızlı modlarda gerçek saniye başına hedeflenen adım sayısı
   MAX_STEPS_PER_FRAME: 300,
+  FRAME_BUDGET_MS: 12, // bir karede simülasyona ayrılan süre; yetişmezse oyun zamanı yavaşlar, ekran donmaz
   START_HOUR: 7,
   // `scale`: 1x'e göre hız; kısayol tuşu. "Gerçek": 1 gerçek saniye = 1 oyun saniyesi.
   SPEEDS: Object.freeze([

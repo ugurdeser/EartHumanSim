@@ -1,6 +1,8 @@
 import { wrapX } from '../../core/Planet.js';
 import { Chunk } from './Chunk.js';
 
+const EVICT_RETRY = 500; // temizlikten sonra bu kadar yeni parça yüklenmeden yeniden denenmez
+
 /**
  * Parçaları gerektikçe üretir ve dokunulmamış olanları bellekten atar.
  * Dünyanın geri kalanı parçaların nasıl üretildiğini bilmez (yalnızca sorgular).
@@ -14,6 +16,7 @@ export class ChunkManager {
     this.maxLoaded = maxLoaded;
     this.chunks = new Map();
     this.tick = 0;
+    this.evictAbove = maxLoaded; // yüklü parça sayısı bunu aşınca temizlik yapılır
   }
 
   get loadedCount() {
@@ -104,14 +107,18 @@ export class ChunkManager {
     return best;
   }
 
-  /** Bellek sınırı aşıldıysa uzun süredir kullanılmayan, değişmemiş parçaları atar. */
-  evict(protectedKeys = new Set()) {
+  /**
+   * Bellek sınırı aşıldıysa uzun süredir kullanılmayan, değişmemiş parçaları atar. Kalanların çoğu
+   * atılamaz türdense sınırın üstünde kalınır; o zaman her seferinde değil, parça biriktikçe denenir.
+   */
+  evict(protectedKeys = new Map()) {
     this.tick++;
-    if (this.chunks.size <= this.maxLoaded) return;
+    if (this.chunks.size <= this.evictAbove) return;
     const candidates = [...this.chunks.values()]
       .filter((c) => !protectedKeys.has(c.key) && !c.isModified)
       .sort((a, b) => a.lastUsed - b.lastUsed);
     const excess = this.chunks.size - Math.floor(this.maxLoaded * 0.8);
     for (const chunk of candidates.slice(0, excess)) this.chunks.delete(chunk.key);
+    this.evictAbove = Math.max(this.maxLoaded, this.chunks.size + EVICT_RETRY);
   }
 }
